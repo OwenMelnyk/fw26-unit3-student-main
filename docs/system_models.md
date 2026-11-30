@@ -128,22 +128,22 @@ flowchart TD
 2.3.2 Potential Security Threats:
 > - Three potential security threats could affect our system:
 > 
-> - 1. Spoofed Telemetry: An attacker could send false telemetry information to the Telemetry State Bus, causing the E-CARGO solver to calculate incorrect qualification scores in the Q[i,j] matrix. For example, falsely reporting a robot's battery level below 20% could cause it to be incorrectly assigned to the charging role.
+>   1. Spoofed Telemetry: An attacker could send false telemetry information to the Telemetry State Bus, causing the E-CARGO solver to calculate incorrect qualification scores in the Q[i,j] matrix. For example, falsely reporting a robot's battery level below 20% could cause it to be incorrectly assigned to the charging role.
 > 
-> - 2. Unauthorized PATCH Operations: An unauthorized user or component could attempt to modify the ecargo.role labels through Kubernetes PATCH requests. This could result in robots receiving incorrect responsibilities and disrupting the role distribution.
+>   2. Unauthorized PATCH Operations: An unauthorized user or component could attempt to modify the ecargo.role labels through Kubernetes PATCH requests. This could result in robots receiving incorrect responsibilities and disrupting the role distribution.
 > 
-> - 3. Wireless Link Tampering: Telemetry information transmitted between robots and the centralized control plane could potentially be intercepted or modified. This could result in inaccurate information reaching the solver and affecting its assignment decisions.
+>   3. Wireless Link Tampering: Telemetry information transmitted between robots and the centralized control plane could potentially be intercepted or modified. This could result in inaccurate information reaching the solver and affecting its assignment decisions.
 
 ---
 
 2.3.3 Concrete Security Defence:
 > - The following security mechanisms could help protect our distributed system:
 > 
-> - 1. Kubernetes RBAC and Least-Privilege ServiceAccounts: Kubernetes Role-Based Access Control restricts which components can access or modify resources. The Swarm Orchestrator should use a dedicated ServiceAccount with permission to modify only the required robot pod metadata. Individual robot pods should not have permission to change their own or other robots' roles.
+>   1. Kubernetes RBAC and Least-Privilege ServiceAccounts: Kubernetes Role-Based Access Control restricts which components can access or modify resources. The Swarm Orchestrator should use a dedicated ServiceAccount with permission to modify only the required robot pod metadata. Individual robot pods should not have permission to change their own or other robots' roles.
 > 
-> - 2. Mutual TLS (mTLS) Authentication: Mutual TLS authenticates both communicating components and encrypts information during transmission. This would help protect telemetry information travelling between the field robots and centralized control plane.
+>   2. Mutual TLS (mTLS) Authentication: Mutual TLS authenticates both communicating components and encrypts information during transmission. This would help protect telemetry information travelling between the field robots and centralized control plane.
 > 
-> - 3. Cryptographic Payload Signing: Robot telemetry messages could be digitally signed before transmission. The receiving component would verify the signature to ensure the information originated from a trusted robot and was not modified. Timestamps or sequence numbers could also help prevent replayed messages.
+>   3. Cryptographic Payload Signing: Robot telemetry messages could be digitally signed before transmission. The receiving component would verify the signature to ensure the information originated from a trusted robot and was not modified. Timestamps or sequence numbers could also help prevent replayed messages.
 
 ---
 
