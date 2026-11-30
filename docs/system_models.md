@@ -51,3 +51,70 @@ flowchart TD
 > - Trust boundaries between field robot pods and the Kubernetes control plane
 > - Potential threats (e.g., spoofed telemetry falsifying `Q[i,j]`, unauthorized pod label `PATCH` operations, wireless link tampering)
 > - Concrete security defenses (Kubernetes RBAC least-privilege `ServiceAccount`, mTLS API authentication, cryptographic payload signing)
+
+
+flowchart TD
+    %% EDGE ROBOT ENVIRONMENT
+    subgraph EDGE["Simulated Edge Robot Environment"]
+        A0["robot-a0"]
+        A1["robot-a1"]
+        A2["robot-a2"]
+        A3["robot-a3"]
+
+        BUS["Telemetry State Bus"]
+
+        A0 -->|"Battery: 12%"| BUS
+        A1 -->|"Telemetry"| BUS
+        A2 -->|"Telemetry"| BUS
+        A3 -->|"Telemetry"| BUS
+    end
+
+    %% SECURITY BOUNDARY
+    subgraph SECURITY["Security Boundary - Proposed Defenses"]
+        SIGN["Cryptographic Payload Signing"]
+        TLS["Mutual TLS Authentication"]
+        RBAC["Kubernetes RBAC / ServiceAccount"]
+    end
+
+    %% CENTRALIZED CONTROL PLANE
+    subgraph CONTROL["Centralized Kubernetes Control Plane"]
+        SOLVER["E-CARGO GRA ILP Solver"]
+        ORCH["Swarm Orchestrator"]
+        API["Kubernetes API Server"]
+        ETCD[("etcd")]
+
+        SOLVER -->|"Optimal Assignment Matrix X"| ORCH
+        ORCH -->|"PATCH ecargo.role"| API
+        API --> ETCD
+    end
+
+    %% NORMAL COMMUNICATION
+    BUS -->|"Telemetry / Q Matrix"| SIGN
+    SIGN --> TLS
+    TLS --> SOLVER
+
+    ORCH --> RBAC
+    RBAC -->|"Authorized PATCH"| API
+
+    API -.->|"Updated Role"| A0
+    API -.->|"Updated Role"| A1
+    API -.->|"Updated Role"| A2
+    API -.->|"Updated Role"| A3
+
+    %% POTENTIAL SECURITY THREATS
+    T1["Threat 1: Spoofed Telemetry"]
+    T2["Threat 2: Unauthorized PATCH"]
+    T3["Threat 3: Wireless Data Tampering"]
+
+    T1 -.-> BUS
+    T2 -.-> API
+    T3 -.-> TLS
+
+    %% DIAGRAM STYLING
+    style EDGE fill:#dbeafe,stroke:#2563eb,color:#000
+    style SECURITY fill:#fef3c7,stroke:#d97706,color:#000
+    style CONTROL fill:#dcfce7,stroke:#16a34a,color:#000
+
+    style T1 fill:#fee2e2,stroke:#dc2626,color:#000
+    style T2 fill:#fee2e2,stroke:#dc2626,color:#000
+    style T3 fill:#fee2e2,stroke:#dc2626,color:#000
