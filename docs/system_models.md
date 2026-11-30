@@ -112,3 +112,33 @@ flowchart TD
     style T2 fill:#fee2e2,stroke:#dc2626,color:#000
     style T3 fill:#fee2e2,stroke:#dc2626,color:#000
 ```
+
+> - 2.3.1 Trust boundaries:
+> - The E-CARGO system contains two main security environments: the field robot pods and the centralized Kubernetes control plane.
+
+The field robot environment consists of four robot agents (robot-a0 through robot-a3) that generate telemetry information, including battery levels, LiDAR status, distance, signal strength, and payload capacity. This information is sent to the Telemetry State Bus and used by the E-CARGO GRA Solver.
+
+The centralized Kubernetes control plane contains the solver, Swarm Orchestrator, Kubernetes API Server, and etcd. The orchestrator communicates with the API Server using PATCH requests to update the ecargo.role labels assigned to each robot.
+
+A trust boundary exists between these environments because the telemetry information and role reassignment requests must be protected from unauthorized access or modification.
+
+> - 2.3.2 Potential Security Threats:
+> - Three potential security threats could affect our system:
+
+1. Spoofed Telemetry: An attacker could send false telemetry information to the Telemetry State Bus, causing the E-CARGO solver to calculate incorrect qualification scores in the Q[i,j] matrix. For example, falsely reporting a robot's battery level below 20% could cause it to be incorrectly assigned to the charging role.
+
+2. Unauthorized PATCH Operations: An unauthorized user or component could attempt to modify the ecargo.role labels through Kubernetes PATCH requests. This could result in robots receiving incorrect responsibilities and disrupting the role distribution.
+
+3. Wireless Link Tampering: Telemetry information transmitted between robots and the centralized control plane could potentially be intercepted or modified. This could result in inaccurate information reaching the solver and affecting its assignment decisions.
+
+> - 2.3.3 Concrete Security Defence:
+> - The following security mechanisms could help protect our distributed system:
+
+1. Kubernetes RBAC and Least-Privilege ServiceAccounts: Kubernetes Role-Based Access Control restricts which components can access or modify resources. The Swarm Orchestrator should use a dedicated ServiceAccount with permission to modify only the required robot pod metadata. Individual robot pods should not have permission to change their own or other robots' roles.
+
+2. Mutual TLS (mTLS) Authentication: Mutual TLS authenticates both communicating components and encrypts information during transmission. This would help protect telemetry information travelling between the field robots and centralized control plane.
+
+3. Cryptographic Payload Signing: Robot telemetry messages could be digitally signed before transmission. The receiving component would verify the signature to ensure the information originated from a trusted robot and was not modified. Timestamps or sequence numbers could also help prevent replayed messages.
+
+> - 2.3.4 Security Analysis:
+> - The E-CARGO system depends on accurate telemetry information and secure communication between distributed robot agents and the centralized Kubernetes control plane. Spoofed telemetry could affect the qualification matrix and cause incorrect robot assignments, while unauthorized PATCH requests could change robot responsibilities without permission. Wireless communication tampering could also compromise the information used by the solver. Implementing Kubernetes RBAC, mutual TLS authentication, and cryptographic payload signing would help reduce these risks by restricting access, securing communication, and verifying telemetry authenticity. These protections would improve the reliability and security of the distributed architecture.
