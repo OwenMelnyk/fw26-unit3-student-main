@@ -1,7 +1,7 @@
 # Unit 3 Architectural & Fundamental System Models (CDK5 Chapter 2)
 
-**Group Members:** `<List Group Members>`  
-**Assigned Track:** `<Track 1 / Track 2 / Track 3 / Track 4>`  
+**Group Members:** Spencer.B, Owen.M, Martin.A, Will.V  
+**Assigned Track:** Track 1
 
 ---
 
