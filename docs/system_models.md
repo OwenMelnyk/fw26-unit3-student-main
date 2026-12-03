@@ -47,9 +47,9 @@ flowchart TB
 
 Lines and their meaning:
 
- Dotted = Indirect, asynchronous: the sender does not wait for a reply 
- Solid = Data passed between components 
-Thick = Direct request-reply RPC to the Kubernetes API 
+> 1. Dotted = Indirect, asynchronous: the sender does not wait for a reply 
+> 2. Solid = Data passed between components 
+> 3. Thick = Direct request-reply RPC to the Kubernetes API 
 
 ### 1.2 Architectural Analysis
 > **[GROUP TODO]:** Provide your analysis covering:
