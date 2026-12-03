@@ -13,17 +13,43 @@
 > - Indirect communication (asynchronous telemetry snapshots) vs. direct request-reply RPC (`PATCH` pod metadata)
 > - Logical/physical placement across simulated edge agents and centralized Kubernetes control plane
 
+--(COMPLETE)--------------
+
 ```mermaid
-flowchart TD
-    %% Replace or expand this starter diagram with your detailed architectural model
-    A0[Robot Pod a0] -->|Telemetry| BUS[Telemetry & State Bus]
-    A1[Robot Pod a1] -->|Telemetry| BUS
-    A2[Robot Pod a2] -->|Telemetry| BUS
-    A3[Robot Pod a3] -->|Telemetry| BUS
-    BUS -->|Q Matrix & L Bounds| SOLVER[E-CARGO GRA ILP Solver]
-    SOLVER -->|Optimal Matrix X| ORCH[Swarm Orchestrator]
-    ORCH -->|RPC PATCH ecargo.role| K8S[Kubernetes API Server]
+flowchart TB
+    subgraph EDGE["EDGE TIER: Simulated Field Robots (Kubernetes pods)"]
+        A0["robot-a0"]
+        A1["robot-a1"]
+        A2["robot-a2"]
+        A3["robot-a3"]
+    end
+
+    subgraph CP["CENTRALIZED CONTROL PLANE"]
+        BUS["Telemetry State Bus"]
+        SCN["Group Scenario<br/>(Q matrix + L bounds)"]
+        GRA["E-CARGO GRA Solver"]
+        ORC["Swarm Orchestrator"]
+        API["Kubernetes API Server"]
+        ETCD[("etcd")]
+    end
+
+    A0 -. "async telemetry snapshot<br/>(INDIRECT)" .-> BUS
+    A1 -.-> BUS
+    A2 -.-> BUS
+    A3 -.-> BUS
+
+    BUS --> SCN --> GRA --> ORC
+    ORC == "PATCH ecargo.role<br/>(DIRECT request-reply RPC)" ==> API
+    API == "200 OK" ==> ORC
+    API <--> ETCD
+    API -. "label updated in place<br/>(no container restart)" .-> EDGE
 ```
+
+Lines and their meaning:
+
+ Dotted = Indirect, asynchronous: the sender does not wait for a reply 
+ Solid = Data passed between components 
+Thick = Direct request-reply RPC to the Kubernetes API 
 
 ### 1.2 Architectural Analysis
 > **[GROUP TODO]:** Provide your analysis covering:
