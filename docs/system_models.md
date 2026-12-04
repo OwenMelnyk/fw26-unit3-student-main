@@ -59,47 +59,51 @@ Lines and their meaning:
 > 4. 
 1.2 Architectural Analysis
 
-1. Communicating Entities:
-   
+#### 1. Communicating Entities
 
--Robot pods (robot-a0 to robot-a3): Do the work and report their state (battery, LiDAR, payload, signal, distance)
--Telemetry State Bus: Collect every robot's readings into one snapshot of the swarm
--Group Scenario: turns the snapshot into scores (Q matrix) and role limits (L_min / L_max)
--E-CARGO GRA Solver:	Picks the best role for each robot by maximizing the total score
--Orchestrator:	Tells Kubernetes to change pod labels when a role changes
--Kubernetes API Server / etcd:	Stores the official record of which robot has which role
-
-
-2. Communication 
-	Indirect communication (Robots to Telemetry Bus)	Direct  (Orchestrator to Kubernetes API)
-
-
--CDK5 paradigm: 	Indirect communication (publish-subscribe / state snapshots)	Remote invocation (request-reply)
--Waits for reply?	No (asynchronous)	Yes (waits for 200 OK)
--Sender knows receiver?:	No (space decoupled)	Yes
--Both online at the same time?: 	Not required (time decoupled)	Required
--Why it is used:	Robots are on weak wireless links, so sending data should never block them	A role change is a command, so we need confirmation it worked
--Track 1 example:	robot-a0 publishes "battery = 12%"	"Set a0 = charging", "Set a3 = lead-scout"
-
-
-3. Placement & Reconfiguration Transparency
+| Entity | Role and responsibility |
+|---|---|
+| **Robot pods** (robot-a0 to robot-a3) | Do the field work and report their state (battery, LiDAR, payload, signal, distance) |
+| **Telemetry State Bus** | Collects every robot's readings into one snapshot of the swarm |
+| **Group Scenario** | Turns the snapshot into scores (Q matrix) and role limits (L_min / L_max) |
+| **E-CARGO GRA Solver** | Picks the best role for each robot by maximizing the total score |
+| **Swarm Orchestrator** | Tells Kubernetes to change pod labels when a role changes |
+| **Kubernetes API Server / etcd** | Stores the official record of which robot has which role |
 
 
 
--Tier:	What runs there: Why
--Edge:	The 4 robot pods:	Robots are spread out in the field with no shared memory
--Control plane:	Telemetry bus, scenario, solver, orchestrator, Kubernetes API, etcd:	The solver needs a view of all robots, and robots save battery by not doing the heavy computing
+#### 2. Communication Paradigms
 
+| | Indirect communication (Robots → Telemetry Bus) | Direct RPC (Orchestrator → Kubernetes API) |
+|---|---|---|
+| **CDK5 paradigm** | Indirect communication (publish-subscribe / state snapshots) | Remote invocation (request-reply) |
+| **Waits for reply?** | No (asynchronous) | Yes (waits for 200 OK) |
+| **Sender knows receiver?** | No (space decoupled) | Yes |
+| **Both online at the same time?** | Not required (time decoupled) | Required |
+| **Why it is used** | Robots are on weak wireless links, so sending data should never block them | A role change is a command, so we need confirmation it worked |
+| **Track 1 example** | robot-a0 publishes "battery = 12%" | "Set a0 = charging", "Set a3 = lead-scout" |
 
-4. Reconfiguration transparency
+#### 3. Placement & Reconfiguration Transparency
 
-A robot's role is stored as a label (ecargo.role) in the pod's data, not in its container. Patching a label only updates that data, so Kubernetes does not restart the container. The robot keeps running and just gets a new role, and the change is "invisible" to the running software.
+**Placement**
 
-Robot	Before	After	RESTARTS
-robot-a0	lead-scout	charging	0
-robot-a1	precision-mapper	precision-mapper	0
-robot-a2	cargo-carrier	cargo-carrier	0
-robot-a3	standby	lead-scout	0
+| Tier | What runs there | Why |
+|---|---|---|
+| **Edge** | The 4 robot pods | Robots are spread out in the field with no shared memory |
+| **Control plane** | Telemetry bus, scenario, solver, orchestrator, Kubernetes API, etcd | The solver needs a view of **all** robots, and robots save battery by not doing the heavy computing |
+
+In our demo, the robots are pods in a Kind cluster, and the control plane is `run_demo.py` plus the Kind control-plane node.
+
+**Reconfiguration transparency**
+
+A robot's role is stored as a **label** (`ecargo.role`) in the pod's metadata, not in its container. Patching a label only updates that metadata, so Kubernetes **does not restart the container**. The robot keeps running and simply gets a new role, and the change is invisible to the running software.
+
+| Robot | Before | After | RESTARTS |
+|---|---|---|---|
+| robot-a0 | lead-scout | **charging** | 0 |
+| robot-a1 | precision-mapper | precision-mapper | 0 |
+| robot-a2 | cargo-carrier | cargo-carrier | 0 |
+| robot-a3 | standby | **lead-scout** | 0 |
 
 DONT FORGET-------- ADD SCREEN SHOT OF DEMO ---------------------------------------- *************************
 
