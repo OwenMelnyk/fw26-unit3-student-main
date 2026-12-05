@@ -115,6 +115,55 @@ DONT FORGET-------- ADD SCREEN SHOT OF DEMO ------------------------------------
 > - Network latency bounds between edge robots and the Kubernetes control plane
 > - How clock drift/skew affects telemetry freshness and global state snapshots
 
+The sequence diagram shows how the controller assigns roles in two phases. Phase 1 establishes the baseline. Phase 2 repeats the same steps after `robot-a0`’s battery drops from 95% to 12%.
+
+```mermaid
+sequenceDiagram
+    participant R as Demo runner
+    participant T as Telemetry and scenario
+    participant O as Swarm orchestrator
+    participant S as GRA solver
+    participant K as Kubernetes API
+
+    loop Once per phase
+        alt Phase 1 - baseline
+            R->>T: Request baseline telemetry
+            T-->>R: Snapshot with a0 battery at 95%
+        else Phase 2 - battery event
+            R->>T: Call inject_scenario_event()
+            T-->>R: Snapshot with a0 battery at 12%
+        end
+
+        R->>O: Reconcile roles using the snapshot
+        O->>T: Calculate qualification scores and role limits
+        T-->>O: Return Q, L_min and L_max
+        O->>S: Find the best valid assignment
+        S-->>O: Return assignment matrix X
+
+        loop Each pod from a0 through a3
+            O->>K: GET current pod role
+            K-->>O: Return current label
+            opt Assigned role differs from current label
+                O->>K: PATCH ecargo.role
+                K-->>O: Confirm label update
+            end
+        end
+
+        O-->>R: Reconciliation complete
+        opt After Phase 1 only
+            R->>R: Wait two seconds
+        end
+    end
+
+    Note over O,K: In Phase 2, a0 changes to charging first. Later, a3 changes to lead-scout.
+```
+
+**Synchronous and asynchronous communication.** In the modelled swarm, robots can send telemetry independently. One robot can report a battery change while another robot’s reading is still in transit. Our demo represents those readings with a snapshot created locally in Python. Once the orchestrator receives the snapshot, its calls are synchronous. It waits for the solver to return an assignment, then waits for each Kubernetes API response before moving on.
+
+**Network delay and handoff timing.** The project specifies no guaranteed maximum time for a reading to reach the controller or for Kubernetes to confirm a label update. The two-second pause is a delay inserted between the two demo phases. During Phase 2, the orchestrator reads all four pod labels and patches two of them. Since it processes `robot-a0` before `robot-a3`, there can be a short interval when `a0` is already labelled `charging` and `a3` is still labelled `standby`.
+
+**Clock drift and telemetry freshness.** Robots’ clocks can run at slightly different rates and gradually disagree about the time. Readings that appear to have been taken together may therefore describe different moments. Network delay can also cause an older 95% reading to arrive after the newer 12% reading. In a deployed system, a sequence number from each robot could identify which of its readings came later. Synchronized clocks and a maximum acceptable reading age could help the controller detect stale data. The demo creates its snapshots locally and does not attach timestamps to the readings.
+
 ### 2.2 Failure Model
 > **[GROUP TODO]:** Add a fault-propagation and recovery diagram and analyze:
 > - Exact failure/degradation mode modeled in your assigned track (omission, partial hardware fault, energy exhaustion, or QoS overload)
