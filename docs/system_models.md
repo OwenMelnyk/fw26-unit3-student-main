@@ -56,7 +56,7 @@ Lines and their meaning:
 > 1. **Communicating Entities:** Roles and responsibilities of each component.
 > 2. **Communication Paradigms:** Contrast indirect communication vs. direct RPC calls.
 > 3. **Placement & Reconfiguration Transparency:** Explain how patching `ecargo.role` pod labels achieves dynamic role reassignment without container restarts.
-> 4. 
+ 
 1.2 Architectural Analysis
 
 #### 1. Communicating Entities
