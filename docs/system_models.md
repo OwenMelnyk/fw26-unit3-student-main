@@ -58,6 +58,7 @@ Lines and their meaning:
 > 3. **Placement & Reconfiguration Transparency:** Explain how patching `ecargo.role` pod labels achieves dynamic role reassignment without container restarts.
  
 1.2 Architectural Analysis
+--(COMPLETE)--------------
 
 #### 1. Communicating Entities
 
@@ -105,7 +106,6 @@ A robot's role is stored as a **label** (`ecargo.role`) in the pod's metadata, n
 | robot-a2 | cargo-carrier | cargo-carrier | 0 |
 | robot-a3 | standby | **lead-scout** | 0 |
 
-DONT FORGET-------- ADD SCREEN SHOT OF DEMO ---------------------------------------- *************************
 
 ## 2. Fundamental Models (CDK5 Section 2.4)
 
