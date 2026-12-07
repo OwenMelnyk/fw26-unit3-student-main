@@ -169,6 +169,39 @@ sequenceDiagram
 > - Exact failure/degradation mode modeled in your assigned track (omission, partial hardware fault, energy exhaustion, or QoS overload)
 > - Contrast **crash-stop failures** (Unit 2 reactive pod deletion) against **graceful role reconfiguration** (Unit 3 preemptive E-CARGO handoff)
 
+```mermaid
+flowchart TB
+    subgraph U3["Unit 3 — Preemptive recovery from battery depletion"]
+        BASE["Baseline: robot-a0 is lead-scout at 95% battery<br/>robot-a3 is on standby"]
+        FAULT["Simulated energy depletion: robot-a0 drops to 12%<br/>Its pod is still running"]
+        RISK["Below the 20% safety cutoff<br/>Keeping robot-a0 on scout duty risks losing scout coverage"]
+        SCORE["Scenario recomputes qualification scores<br/>robot-a0 scores 1.0 for charging and 0 for every other role"]
+        SOLVE["E-CARGO GRA solver assigns robot-a0 to charging<br/>and selects robot-a3 to fill the required lead-scout role"]
+        PATCH0["Kubernetes PATCH updates robot-a0<br/>lead-scout → charging"]
+        PATCH3["Kubernetes PATCH updates robot-a3<br/>standby → lead-scout"]
+        HANDOFF["Scout coverage is restored after the second patch<br/>The same pods stay running with zero container restarts"]
+
+        BASE --> FAULT --> RISK --> SCORE --> SOLVE --> PATCH0
+        PATCH0 -->|"Brief gap in the lead-scout label"| PATCH3
+        PATCH3 --> HANDOFF
+    end
+
+    subgraph U2["Unit 2 — Reactive recovery from simulated crash-stop"]
+        DELETE["Pod deletion simulates a crash-stop failure"]
+        LOSS["The deleted replica stops serving<br/>Available capacity drops"]
+        REPLACE["The controller detects the missing replica<br/>and creates a replacement pod"]
+        RESTORE["Replica capacity recovers when the replacement is ready"]
+
+        DELETE --> LOSS --> REPLACE --> RESTORE
+    end
+
+    style FAULT fill:#fee2e2,stroke:#dc2626,color:#000
+    style RISK fill:#fef3c7,stroke:#d97706,color:#000
+    style HANDOFF fill:#dcfce7,stroke:#16a34a,color:#000
+    style DELETE fill:#fee2e2,stroke:#dc2626,color:#000
+    style RESTORE fill:#dcfce7,stroke:#16a34a,color:#000
+```
+
 ### 2.3 Security Model
 > **[GROUP TODO]:** Add a trust-boundary and threat-model diagram and analyze:
 > - Trust boundaries between field robot pods and the Kubernetes control plane
